@@ -55,9 +55,10 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script>
         var firebaseConfig = {
-            apiKey: "AIzaSyAtsMFXTLEmIgew3S_qaZY3m9SbVTnGx7E",
+            apiKey: "AIzaSyAtsMFXTlEmIgew3S_qaZY3m9SbVTnGX7E",
             authDomain: "sunglim-cafe.firebaseapp.com",
             databaseURL: "https://sunglim-cafe-default-rtdb.firebaseio.com",
             projectId: "sunglim-cafe",
@@ -66,6 +67,19 @@
             appId: "1:266842911139:web:8142bf89052e4fa52c6a16"
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+        // 보안 규칙(auth != null) 대응: 로그인 없이 쓰는 앱이라 익명 로그인으로 인증합니다.
+        // 인증이 끝난 뒤에만 DB를 읽습니다(먼저 읽으면 권한 오류가 나고 그대로 멈춥니다).
+        function signInWithRetry() {
+            firebase.auth().signInAnonymously().catch(function(e) {
+                console.warn('익명 로그인 재시도', e && e.code);
+                setTimeout(signInWithRetry, 5000);
+            });
+        }
+        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+            .catch(function() {})
+            .then(signInWithRetry);
+
         const db = firebase.database();
 
         document.addEventListener("visibilitychange", function() {
@@ -105,6 +119,10 @@
             }
         }
 
+        var historyStarted = false;
+        function startHistoryListener() {
+        if (historyStarted) return;
+        historyStarted = true;
         db.ref('history').orderByChild('time').limitToLast(5).on('value', (snapshot) => {
             const data = snapshot.val();
             const list = [];
@@ -120,6 +138,11 @@
                     </div>
                 </div>`).join('');
             document.getElementById('historyList').innerHTML = listHtml;
+        });
+        }
+        // 익명 인증이 완료되면 이력 읽기 시작
+        firebase.auth().onAuthStateChanged(function(user) {
+            if (user) startHistoryListener();
         });
     </script>
 </body>
