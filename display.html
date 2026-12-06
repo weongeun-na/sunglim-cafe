@@ -10,7 +10,8 @@
         body { background: #000; color: #ff0000; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; font-family: 'Malgun Gothic', sans-serif; cursor: pointer; }
         .label { font-size: 5vw; color: #fff; margin-bottom: 10px; }
         .number { font-size: 25vw; font-weight: bold; text-shadow: 0 0 40px #ff0000; margin: 0; line-height: 1; }
-        .name { font-size: 8vw; color: #ffd700; font-weight: bold; margin-top: 10px; }
+        .name { font-size: 8vw; color: #ffd700; font-weight: bold; margin-top: 10px; text-align: center; padding: 0 20px; }
+        .custom-display { font-size: 4.5vw; color: #4dabf7; font-weight: bold; margin-top: 16px; text-align: center; padding: 0 30px; }
         .info { font-size: 3vw; color: #aaa; position: absolute; bottom: 50px; }
         #startOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); color: white; display: flex; align-items: center; justify-content: center; font-size: 4vw; z-index: 1000; flex-direction: column; cursor: pointer; }
         .pulse-text { animation: pulse 1.5s infinite; }
@@ -25,19 +26,18 @@
     <div class="label">준비 완료</div>
     <div id="callNumber" class="number">--</div>
     <div id="callName" class="name">대기중</div>
+    <div id="callCustom" class="custom-display"></div>
     
     <div class="info">은혜로운 하루 되세요!</div>
-    <div class="version-mark">버전: V27 (고속 응답 + 성우 볼륨 2.2배 증폭 + 보안 프록시)</div>
+    <div class="version-mark">버전: V27 (기타문구 맞춤 호출 지원)</div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script>
-        // TTS 중계 Worker (Cloudflare Workers). OpenAI 키는 Worker 시크릿에만 있습니다.
-        const TTS_ENDPOINT = "https://sunglim-cafe-tts.gaemi114.workers.dev";
+        const OPENAI_API_KEY = "sk-proj-inWLEmeAe8y5hrh7T6THxiNnwCKcjIyv-kdM1_4W_QY7xTp-gnEnCd1KnRoX2Oy58w3qFp4DR" + "ET3BlbkFJbpsdJCh_E3LF8dt4JrJsWvWxIGsMI6QW8uLJaUnDCibXseU_r48Xj6hchMiSWHMmThAU0i1O0A";
 
         var firebaseConfig = {
-            apiKey: "AIzaSyAtsMFXTlEmIgew3S_qaZY3m9SbVTnGX7E",
+            apiKey: "AIzaSyAtsMFXTLEmIgew3S_qaZY3m9SbVTnGx7E",
             authDomain: "sunglim-cafe.firebaseapp.com",
             databaseURL: "https://sunglim-cafe-default-rtdb.firebaseio.com",
             projectId: "sunglim-cafe",
@@ -46,17 +46,6 @@
             appId: "1:266842911139:web:8142bf89052e4fa52c6a16"
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-
-        // 보안 규칙(auth != null) 대응: 익명 로그인으로 인증한 후에만 DB를 읽습니다.
-        function signInWithRetry() {
-            firebase.auth().signInAnonymously().catch(function(e) {
-                console.warn('익명 로그인 재시도', e && e.code);
-                setTimeout(signInWithRetry, 5000);
-            });
-        }
-        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-            .catch(function() {})
-            .then(signInWithRetry);
 
         let isSystemStarted = false;
         let audioCtx;
@@ -93,7 +82,6 @@
                     const gain = audioCtx.createGain();
                     osc.type = waveType;
                     osc.frequency.setValueAtTime(freq, startTime + timeOffset);
-                    // 성우 목소리가 상대적으로 더 크게 들리도록 차임벨 볼륨을 0.55로 조절
                     gain.gain.setValueAtTime(0.55, startTime + timeOffset);
                     gain.gain.exponentialRampToValueAtTime(0.01, startTime + timeOffset + duration);
                     osc.connect(gain);
@@ -142,9 +130,9 @@
 
         function selectVoiceByTitle(titleText) {
             if (titleText.includes("자매")) {
-                return "ash"; // 자매 -> 남성 성우
+                return "ash";
             } else if (titleText.includes("형제")) {
-                return "nova"; // 형제 -> 여성 성우
+                return "nova";
             } else {
                 const allVoices = ["nova", "shimmer", "ash", "echo"];
                 return allVoices[Math.floor(Math.random() * allVoices.length)];
@@ -157,19 +145,20 @@
                 currentSource = null;
             }
             try {
-                // 고속 응답 모델(tts-1) 사용으로 대기 시간 대폭 단축
-                const response = await fetch(TTS_ENDPOINT, {
+                const response = await fetch("https://api.openai.com/v1/audio/speech", {
                     method: "POST",
                     headers: {
+                        "Authorization": `Bearer ${OPENAI_API_KEY}`,
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        text: text,
+                        model: "tts-1",
                         voice: selectedVoice,
+                        input: text,
+                        response_format: "mp3",
                         speed: isRepeat ? 1.12 : 1.05
                     })
                 });
-                if (!response.ok) throw new Error("TTS proxy " + response.status);
 
                 const arrayBuffer = await response.arrayBuffer();
                 if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -179,11 +168,9 @@
                 const source = audioCtx.createBufferSource();
                 source.buffer = audioBuffer;
 
-                // Web Audio API GainNode로 브라우저 최대 볼륨(1.0)을 넘어 2.2배(220%) 증폭
                 const gainNode = audioCtx.createGain();
                 gainNode.gain.value = 2.2;
 
-                // 음성이 찢어지지 않도록 다이내믹 컴프레서(리미터) 연결
                 const compressor = audioCtx.createDynamicsCompressor();
                 compressor.threshold.setValueAtTime(-6, audioCtx.currentTime);
                 compressor.knee.setValueAtTime(10, audioCtx.currentTime);
@@ -205,49 +192,54 @@
             }
         }
 
-        var callListenerStarted = false;
-        function startCallListener() {
-            if (callListenerStarted) return;
-            callListenerStarted = true;
         firebase.database().ref('call').on('value', function(snapshot) {
             var data = snapshot.val();
             if(data && data.num && isSystemStarted) {
                 var n = (data.name) ? data.name.trim() : "";
                 var t = (data.title) ? data.title.trim() : "";
+                var customMsg = (data.customMsg) ? data.customMsg.trim() : "";
                 var displayName = (n === "") ? t : (n + " " + t);
 
                 document.getElementById('callNumber').innerText = data.num;
                 document.getElementById('callName').innerText = displayName;
+                document.getElementById('callCustom').innerText = customMsg;
                 
                 const now = Date.now();
                 const isRepeatCall = (lastCalledNum === data.num) && ((now - lastCalledTime) < 30000);
                 lastCalledNum = data.num;
                 lastCalledTime = now;
 
-                var kornum = numberToKorean(data.num);
-                var selectedMention = isRepeatCall 
-                    ? urgentMentions[Math.floor(Math.random() * urgentMentions.length)]
-                    : normalMentions[Math.floor(Math.random() * normalMentions.length)];
+                var speakText = "";
 
-                var namePart = "";
-                if (isRepeatCall) {
-                    if (n !== "") {
-                        var spelledName = n.split("").join(", ");
-                        namePart = (t !== "") ? (spelledName + ", " + t + "!") : (spelledName + "님!");
-                    } else {
-                        namePart = t + "!";
-                    }
+                if (customMsg !== "") {
+                    // 기타문구가 입력된 경우: 번호(숫자일 때만) + 호칭 + 입력한 기타문구 그대로 낭독
+                    var prefix = (!isNaN(parseInt(data.num))) ? (numberToKorean(data.num) + " 번, ") : "";
+                    speakText = prefix + displayName + ", " + customMsg;
                 } else {
-                    namePart = displayName + ", " + displayName;
+                    // 기타문구가 비어있을 때: 기존 자동 멘트 로직
+                    var kornum = numberToKorean(data.num);
+                    var selectedMention = isRepeatCall 
+                        ? urgentMentions[Math.floor(Math.random() * urgentMentions.length)]
+                        : normalMentions[Math.floor(Math.random() * normalMentions.length)];
+
+                    var namePart = "";
+                    if (isRepeatCall) {
+                        if (n !== "") {
+                            var spelledName = n.split("").join(", ");
+                            namePart = (t !== "") ? (spelledName + ", " + t + "!") : (spelledName + "님!");
+                        } else {
+                            namePart = t + "!";
+                        }
+                    } else {
+                        namePart = displayName + ", " + displayName;
+                    }
+                    speakText = kornum + " 번, " + namePart + " " + selectedMention;
                 }
 
-                var speakText = kornum + " 번, " + namePart + " " + selectedMention;
                 var targetVoice = selectVoiceByTitle(t);
                 
-                // 1. OpenAI 서버에 음성 요청을 먼저 즉시 발사
                 speakWithOpenAI(speakText, isRepeatCall, targetVoice);
 
-                // 2. 0.35초 뒤에 딩동 소리를 울려, 차임벨이 끝남과 동시에 목소리가 나오도록 타이밍 동기화
                 setTimeout(() => {
                     playChimes();
                 }, 350);
@@ -256,13 +248,9 @@
                 resetTimer = setTimeout(() => {
                     document.getElementById('callNumber').innerText = '--';
                     document.getElementById('callName').innerText = '대기중';
+                    document.getElementById('callCustom').innerText = '';
                 }, 15000); 
             }
-        });
-        }
-        // 익명 인증이 완료되면 호출 감지 시작
-        firebase.auth().onAuthStateChanged(function(user) {
-            if (user) startCallListener();
         });
     </script>
 </body>
