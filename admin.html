@@ -1,64 +1,62 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>성림카페 호출 리모컨</title>
-    
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="성림카페">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/924/924514.png">
-    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/924/924514.png">
-
     <style>
-        body { font-family: 'Malgun Gothic', sans-serif; text-align: center; padding: 15px; background: #f0f0f0; margin: 0; -webkit-tap-highlight-color: transparent; }
-        .container { max-width: 400px; margin: 0 auto; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        .header-title { color: #333; margin: 15px 0; font-size: 22px; font-weight: 800; letter-spacing: -1px; }
-        input { width: 90%; padding: 12px; margin: 5px 0; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; outline: none; }
-        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 90%; margin: 10px auto; }
-        .option-item { background: #f9f9f9; padding: 10px; border-radius: 8px; border: 1px solid #ddd; display: flex; align-items: center; cursor: pointer; font-size: 15px; }
-        .option-item input { width: auto; margin: 0 8px 0 0; }
-        .main-btn { width: 90%; padding: 15px; background: #007bff; color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
-        .main-btn:active { background: #0056b3; }
-        .history { margin-top: 25px; text-align: left; width: 90%; margin-left: auto; margin-right: auto; }
-        .history-title { font-size: 14px; color: #666; font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-        .history-item { background: #fff; border: 1px solid #e0e0e0; padding: 12px; margin-bottom: 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-        .history-info { font-size: 16px; color: #333; flex-grow: 1; cursor: pointer; }
-        .btn-group { display: flex; gap: 8px; }
-        .re-call { font-size: 13px; color: #007bff; border: 1px solid #007bff; padding: 6px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; }
-        .delete-btn { font-size: 13px; color: #dc3545; border: 1px solid #dc3545; padding: 6px 10px; border-radius: 5px; cursor: pointer; }
+        body { font-family: 'Malgun Gothic', -apple-system, sans-serif; background: #f2f4f7; margin: 0; padding: 16px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 24px 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); box-sizing: border-box; }
+        h1 { text-align: center; font-size: 22px; color: #111; margin: 0 0 20px 0; }
+        .input-box { width: 100%; padding: 15px; font-size: 17px; border: 1.5px solid #dde1e6; border-radius: 12px; margin-bottom: 12px; box-sizing: border-box; outline: none; transition: border-color 0.2s; }
+        .input-box:focus { border-color: #007aff; }
+        .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .radio-item { display: flex; align-items: center; padding: 13px 14px; border: 1.5px solid #e5e8eb; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 500; color: #333; background: #fff; }
+        .radio-item input[type="radio"] { margin-right: 10px; width: 18px; height: 18px; accent-color: #007aff; }
+        .radio-item:has(input:checked) { border-color: #007aff; background: #f4f9ff; color: #0056b3; font-weight: bold; }
+        .custom-msg-box { width: 100%; padding: 14px 15px; font-size: 16px; border: 1.5px solid #ffd43b; background: #fffdf5; border-radius: 12px; margin-bottom: 16px; box-sizing: border-box; outline: none; }
+        .custom-msg-box:focus { border-color: #fab005; background: #fff; }
+        .call-btn { width: 100%; padding: 17px; background: #007aff; color: #fff; border: none; border-radius: 14px; font-size: 19px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,122,255,0.25); }
+        .call-btn:active { background: #0056b3; transform: scale(0.99); }
+        .history-title { font-size: 15px; font-weight: bold; color: #666; margin: 26px 0 12px 0; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 14px; border: 1px solid #e5e8eb; border-radius: 12px; margin-bottom: 10px; background: #fff; }
+        .history-info { font-size: 16px; font-weight: bold; color: #222; }
+        .history-sub { font-size: 13px; color: #e67700; font-weight: normal; margin-top: 4px; }
+        .history-btns { display: flex; gap: 6px; flex-shrink: 0; }
+        .btn-recall { padding: 7px 13px; border: 1.5px solid #007aff; background: #fff; color: #007aff; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .btn-del { padding: 7px 13px; border: 1.5px solid #ff4d4f; background: #fff; color: #ff4d4f; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header-title">☕ 성림카페 호출 리모컨</div>
-        <input type="number" id="num" placeholder="번호 입력" inputmode="numeric">
-        <input type="text" id="name" placeholder="성함 (생략가능)">
-        <div class="options">
-            <label class="option-item"><input type="radio" name="title" value="형제님"> 형제님</label>
-            <label class="option-item"><input type="radio" name="title" value="자매님"> 자매님</label>
-            <label class="option-item"><input type="radio" name="title" value="집사님" checked> 집사님</label>
-            <label class="option-item"><input type="radio" name="title" value="성도님"> 성도님</label>
-            <label class="option-item"><input type="radio" name="title" value="전도사님"> 전도사님</label>
-            <label class="option-item"><input type="radio" name="title" value="목사님"> 목사님</label>
-            <label class="option-item"><input type="radio" name="title" value="장로님"> 장로님</label>
-            <label class="option-item"><input type="radio" name="title" value="고객님"> 고객님</label>
+        <h1>☕ 성림카페 호출 리모컨</h1>
+        <input type="number" id="numInput" class="input-box" placeholder="번호 입력" inputmode="numeric">
+        <input type="text" id="nameInput" class="input-box" placeholder="성함 (생략가능)">
+        
+        <div class="radio-grid">
+            <label class="radio-item"><input type="radio" name="title" value="형제님" checked> 형제님</label>
+            <label class="radio-item"><input type="radio" name="title" value="자매님"> 자매님</label>
+            <label class="radio-item"><input type="radio" name="title" value="집사님"> 집사님</label>
+            <label class="radio-item"><input type="radio" name="title" value="성도님"> 성도님</label>
+            <label class="radio-item"><input type="radio" name="title" value="전도사님"> 전도사님</label>
+            <label class="radio-item"><input type="radio" name="title" value="목사님"> 목사님</label>
+            <label class="radio-item"><input type="radio" name="title" value="장로님"> 장로님</label>
+            <label class="radio-item"><input type="radio" name="title" value="고객님"> 고객님</label>
         </div>
-        <button class="main-btn" id="callBtn" onclick="sendCall()">호출하기</button>
-        <div class="history">
-            <div class="history-title">최근 호출 기록</div>
-            <div id="historyList"></div>
-        </div>
+
+        <input type="text" id="customMsgInput" class="custom-msg-box" placeholder="기타문구 (입력 시 이 문구로 호출)">
+
+        <button class="call-btn" onclick="sendCall()">호출하기</button>
+
+        <div class="history-title">최근 호출 기록</div>
+        <div id="historyList"></div>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script>
         var firebaseConfig = {
-            apiKey: "AIzaSyAtsMFXTlEmIgew3S_qaZY3m9SbVTnGX7E",
+            apiKey: "AIzaSyAtsMFXTLEmIgew3S_qaZY3m9SbVTnGx7E",
             authDomain: "sunglim-cafe.firebaseapp.com",
             databaseURL: "https://sunglim-cafe-default-rtdb.firebaseio.com",
             projectId: "sunglim-cafe",
@@ -68,84 +66,84 @@
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 
-        // 보안 규칙(auth != null) 대응: 로그인 없이 쓰는 앱이라 익명 로그인으로 인증합니다.
-        // 인증이 끝난 뒤에만 DB를 읽습니다(먼저 읽으면 권한 오류가 나고 그대로 멈춥니다).
-        function signInWithRetry() {
-            firebase.auth().signInAnonymously().catch(function(e) {
-                console.warn('익명 로그인 재시도', e && e.code);
-                setTimeout(signInWithRetry, 5000);
-            });
-        }
-        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-            .catch(function() {})
-            .then(signInWithRetry);
+        let historyData = JSON.parse(localStorage.getItem('sunglimHistory') || '[]');
+        renderHistory();
 
-        const db = firebase.database();
+        function sendCall(presetItem) {
+            let num, name, title, customMsg;
 
-        document.addEventListener("visibilitychange", function() {
-            if (document.visibilityState === 'visible') {
-                firebase.database().goOnline();
+            if (presetItem) {
+                num = presetItem.num;
+                name = presetItem.name;
+                title = presetItem.title;
+                customMsg = presetItem.customMsg || "";
+            } else {
+                num = document.getElementById('numInput').value.trim();
+                name = document.getElementById('nameInput').value.trim();
+                title = document.querySelector('input[name="title"]:checked').value;
+                customMsg = document.getElementById('customMsgInput').value.trim();
+
+                if (!num && !customMsg) {
+                    alert("번호 또는 기타문구를 입력해 주세요.");
+                    return;
+                }
+                if (!num) num = "안내";
             }
-        });
-        window.addEventListener('focus', function() {
-            firebase.database().goOnline();
-        });
 
-        function sendCall(hNum, hName, hTitle) {
-            const num = hNum || document.getElementById('num').value;
-            const name = hName !== undefined ? hName : document.getElementById('name').value;
-            const title = hTitle || document.querySelector('input[name="title"]:checked').value;
-            
-            if(!num) return alert('번호를 입력하세요');
-
-            const btn = document.getElementById('callBtn');
-            btn.innerText = "전송 중...";
-            btn.style.background = "#6c757d";
-            
-            const callData = { num, name, title, time: Date.now() };
-            db.ref('call').set(callData).then(() => {
-                btn.innerText = "호출하기";
-                btn.style.background = "#007bff";
-            }).catch(() => {
-                alert("통신 지연이 발생했습니다. 다시 눌러주세요.");
-                btn.innerText = "호출하기";
-                btn.style.background = "#007bff";
+            firebase.database().ref('call').set({
+                num: num,
+                name: name,
+                title: title,
+                customMsg: customMsg,
+                timestamp: Date.now()
             });
 
-            if(!hNum) {
-                db.ref('history').push(callData);
-                document.getElementById('num').value = '';
-                document.getElementById('name').value = '';
+            if (!presetItem) {
+                const newEntry = { id: Date.now(), num, name, title, customMsg };
+                historyData.unshift(newEntry);
+                if (historyData.length > 20) historyData.pop();
+                localStorage.setItem('sunglimHistory', JSON.stringify(historyData));
+                renderHistory();
+
+                document.getElementById('numInput').value = '';
+                document.getElementById('nameInput').value = '';
+                document.getElementById('customMsgInput').value = '';
             }
         }
 
-        var historyStarted = false;
-        function startHistoryListener() {
-        if (historyStarted) return;
-        historyStarted = true;
-        db.ref('history').orderByChild('time').limitToLast(5).on('value', (snapshot) => {
-            const data = snapshot.val();
-            const list = [];
-            for (let id in data) { list.unshift({ id, ...data[id] }); }
-            const listHtml = list.map(item => `
-                <div class="history-item">
-                    <div class="history-info" onclick="sendCall('${item.num}', '${item.name}', '${item.title}')">
-                        <strong>${item.num}번</strong> ${item.name} ${item.title}
+        function renderHistory() {
+            const listEl = document.getElementById('historyList');
+            listEl.innerHTML = '';
+            historyData.forEach((item, index) => {
+                const displayTitle = item.name ? `${item.name} ${item.title}` : item.title;
+                const numLabel = isNaN(item.num) ? item.num : `${item.num}번`;
+                const msgSub = item.customMsg ? `<div class="history-sub">💬 ${item.customMsg}</div>` : '';
+
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <div>
+                        <div class="history-info">${numLabel} ${displayTitle}</div>
+                        ${msgSub}
                     </div>
-                    <div class="btn-group">
-                        <div class="re-call" onclick="sendCall('${item.num}', '${item.name}', '${item.title}')">호출</div>
-                        <div class="delete-btn" onclick="if(confirm('삭제할까요?')) firebase.database().ref('history/${item.id}').remove()">삭제</div>
+                    <div class="history-btns">
+                        <button class="btn-recall" onclick="recallItem(${index})">호출</button>
+                        <button class="btn-del" onclick="deleteItem(${index})">삭제</button>
                     </div>
-                </div>`).join('');
-            document.getElementById('historyList').innerHTML = listHtml;
-        });
+                `;
+                listEl.appendChild(div);
+            });
         }
-        // 익명 인증이 완료되면 이력 읽기 시작
-        firebase.auth().onAuthStateChanged(function(user) {
-            if (user) startHistoryListener();
-        });
+
+        function recallItem(index) {
+            sendCall(historyData[index]);
+        }
+
+        function deleteItem(index) {
+            historyData.splice(index, 1);
+            localStorage.setItem('sunglimHistory', JSON.stringify(historyData));
+            renderHistory();
+        }
     </script>
 </body>
 </html>
-
-
