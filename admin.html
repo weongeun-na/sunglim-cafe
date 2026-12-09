@@ -54,9 +54,10 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script>
         var firebaseConfig = {
-            apiKey: "AIzaSyAtsMFXTLEmIgew3S_qaZY3m9SbVTnGx7E",
+            apiKey: "AIzaSyAtsMFXTlEmIgew3S_qaZY3m9SbVTnGX7E",
             authDomain: "sunglim-cafe.firebaseapp.com",
             databaseURL: "https://sunglim-cafe-default-rtdb.firebaseio.com",
             projectId: "sunglim-cafe",
@@ -66,10 +67,30 @@
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 
+        // 보안 규칙(auth != null) 대응: 로그인 없이 쓰는 앱이라 익명 로그인으로 인증합니다.
+        // 인증 전에 쓰면 권한 오류가 나므로, 전송 직전에 인증 상태를 확인합니다.
+        function signInWithRetry() {
+            firebase.auth().signInAnonymously().catch(function(e) {
+                console.warn('익명 로그인 재시도', e && e.code);
+                setTimeout(signInWithRetry, 5000);
+            });
+        }
+        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+            .catch(function() {})
+            .then(signInWithRetry);
+
+        function ensureAuth() {
+            if (firebase.auth().currentUser) return Promise.resolve();
+            return firebase.auth().signInAnonymously().catch(function(e) {
+                console.warn('익명 로그인 실패', e && e.code);
+                return new Promise(function(resolve) { setTimeout(resolve, 1500); });
+            });
+        }
+
         let historyData = JSON.parse(localStorage.getItem('sunglimHistory') || '[]');
         renderHistory();
 
-        function sendCall(presetItem) {
+        async function sendCall(presetItem) {
             let num, name, title, customMsg;
 
             if (presetItem) {
@@ -90,12 +111,15 @@
                 if (!num) num = "안내";
             }
 
+            await ensureAuth();
             firebase.database().ref('call').set({
                 num: num,
                 name: name,
                 title: title,
                 customMsg: customMsg,
                 timestamp: Date.now()
+            }).catch(function() {
+                alert("통신 지연이 발생했습니다. 다시 눌러주세요.");
             });
 
             if (!presetItem) {
