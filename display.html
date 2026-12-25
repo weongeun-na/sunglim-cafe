@@ -33,11 +33,14 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script>
-        const OPENAI_API_KEY = "sk-proj-GfwlGtKADU7u3nw0aMAxeu4GrsMQ2R-gO9FYGRmlSs1UKI0XYAdD6woMSV9L5P7-25uNqYUAho" + "T3BlbkFJ_Gh3mzDIAwv5NsWAuubK5-Suax-qnxSM0oqXSdpw2-KM-2F8OIhO34EZ1yNlM_gHjHPG1zvFYA";
+
+        // TTS 중계 Worker (Cloudflare Workers). OpenAI 키는 Worker 시크릿에만 있습니다.
+        const TTS_ENDPOINT = "https://sunglim-cafe-tts.gaemi114.workers.dev";
 
         var firebaseConfig = {
-            apiKey: "AIzaSyAtsMFXTLEmIgew3S_qaZY3m9SbVTnGx7E",
+            apiKey: "AIzaSyAtsMFXTlEmIgew3S_qaZY3m9SbVTnGX7E",
             authDomain: "sunglim-cafe.firebaseapp.com",
             databaseURL: "https://sunglim-cafe-default-rtdb.firebaseio.com",
             projectId: "sunglim-cafe",
@@ -46,6 +49,17 @@
             appId: "1:266842911139:web:8142bf89052e4fa52c6a16"
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+        // 보안 규칙(auth != null) 대응: 익명 로그인으로 인증한 후에만 DB를 읽습니다.
+        function signInWithRetry() {
+            firebase.auth().signInAnonymously().catch(function(e) {
+                console.warn('익명 로그인 재시도', e && e.code);
+                setTimeout(signInWithRetry, 5000);
+            });
+        }
+        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+            .catch(function() {})
+            .then(signInWithRetry);
 
         let isSystemStarted = false;
         let audioCtx;
@@ -147,23 +161,20 @@
                 currentSource = null;
             }
             try {
-                const response = await fetch("https://api.openai.com/v1/audio/speech", {
+                const response = await fetch(TTS_ENDPOINT, {
                     method: "POST",
                     headers: {
-                        "Authorization": `Bearer ${OPENAI_API_KEY}`,
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        model: "tts-1",
+                        text: text,
                         voice: selectedVoice,
-                        input: text,
-                        response_format: "mp3",
-                        // 기본 속도를 1.12배속으로 올려 한층 경쾌하고 활기찬 톤 구현
+                        // 기본 속도를 1.12배속으로 올려 한층 경쾌하고 활기찬 톤 구현 (반복 호출은 1.18배속)
                         speed: isRepeat ? 1.18 : 1.12
                     })
                 });
 
-                if (!response.ok) throw new Error("API Error");
+                if (!response.ok) throw new Error("TTS proxy " + response.status);
 
                 const arrayBuffer = await response.arrayBuffer();
                 if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -201,6 +212,10 @@
             }
         }
 
+        var callListenerStarted = false;
+        function startCallListener() {
+            if (callListenerStarted) return;
+            callListenerStarted = true;
         firebase.database().ref('call').on('value', function(snapshot) {
             var data = snapshot.val();
             if(data && data.num && isSystemStarted) {
@@ -253,6 +268,11 @@
                     document.getElementById('callCustom').innerText = '';
                 }, 15000); 
             }
+        });
+        }
+        // 익명 인증이 완료되면 호출 감지 시작
+        firebase.auth().onAuthStateChanged(function(user) {
+            if (user) startCallListener();
         });
     </script>
 </body>
